@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One in a Wormion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an 8-bit cartridge game, cheerful and chunky.
+   IDEA: a side-view pixel cutaway of the Earth, like a level map in an old console game.
+   PICTURE: the dig shaft with a sprite worm climbing; pixel mole rats and worms walk the tunnels behind.
+   COLOUR and TYPE: dark pixel soil, lava orange, worm pink, grass green; Press Start 2P + VT323.
+   LAYOUT: shaft left at full height, game panel right; slim shaft beside the panel on phones. */
+:root{color-scheme:light dark;
+--soil:light-dark(#6e4022,#2e1a0d);--soil2:light-dark(#5e351b,#26150a);
+--card:light-dark(#fbeed2,#1c110a);--ink:light-dark(#1d0f07,#fbe9c9);--mut:light-dark(#6a4a32,#bfa684);
+--line:light-dark(#1d0f07,#fbe9c9);--field:light-dark(#fff8e8,#2b1b10);
+--hot:#ff6a1a;--gold:#ffc533;--pink:#ef7f99;--grass:#4f9a2a;--px:4px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--soil);color:var(--ink);font:22px/1.25 VT323,ui-monospace,monospace;overflow-x:clip;-webkit-font-smoothing:none}
+svg{shape-rendering:crispEdges}
+h1,h2,.pf{font-family:"Press Start 2P",ui-monospace,monospace;font-weight:400;margin:0;line-height:1.4}
+/* soil backdrop */
+.soil{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background-color:var(--soil);
+ background-image:var(--pebbles),repeating-linear-gradient(180deg,#0000 0 160px,var(--soil2) 160px 208px,#0000 208px 320px,#ffffff0c 320px 336px,#0000 336px 420px);background-size:160px,auto;image-rendering:pixelated}
+.soil::before{content:"";position:absolute;left:0;right:0;top:12px;height:140px;background:var(--roots) repeat-x top/200px 140px;opacity:.55}
+.soil::after{content:"";position:absolute;left:0;right:0;top:0;height:16px;background:var(--blades) repeat-x bottom/32px 16px,linear-gradient(var(--grass),var(--grass)) top/100% 8px no-repeat}
+header,main,.burrow{position:relative;z-index:1}
+header{padding:28px max(4vw,14px) 6px;max-width:1100px;margin:auto}
+header h1{font-size:clamp(18px,4.2vw,36px);color:#fbe9c9;text-shadow:4px 4px 0 #000}header h1 span{color:var(--pink)}
+header p{margin:10px 0 0;color:#f0d9b5;text-shadow:2px 2px 0 #000;font-size:22px}
+.burrow{height:112px;overflow:hidden;margin:2px 0 8px}
+.tun{position:absolute;left:0;right:0;background:#00000066;border-top:4px solid #0000008c;border-bottom:4px solid #ffffff14}
+.crit{position:absolute;left:0;animation:crawl var(--d) steps(140) var(--dl) infinite}
+.crit.rev{animation-direction:reverse}.fl{transform:scaleX(-1)}.crit span,.crit svg{display:block}
+@keyframes crawl{from{transform:translateX(-100px)}to{transform:translateX(calc(100vw + 20px))}}
+.frames{position:relative}.frames svg+svg{position:absolute;inset:0}
+.frames svg{animation:flip .5s steps(1) infinite}.frames svg+svg{animation-delay:-.25s}
+@keyframes flip{0%{visibility:visible}50%{visibility:hidden}}
+/* layout */
+main{max-width:1100px;margin:auto;padding:6px max(4vw,14px) 44px;display:grid;grid-template-columns:clamp(96px,22vw,230px) minmax(0,1fr);gap:clamp(14px,2.5vw,28px)}
+.pix{box-shadow:0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,8px 8px 0 0 #0007}
+/* shaft */
+.shaft{position:relative;display:flex;flex-direction:column;min-height:620px;margin:4px}
+.band{flex:1;position:relative;display:flex;align-items:center;padding:6px 8px;font:10px/1.5 "Press Start 2P",monospace;color:#fff;border-top:4px solid #0000004d}
+.band b{position:relative;z-index:1;font-weight:400;text-shadow:2px 2px 0 #000}
+.band::before{content:"";position:absolute;inset:0;background:var(--pebbles);background-size:120px;opacity:.9;pointer-events:none;image-rendering:pixelated}
+.band::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:20px;margin-left:-10px}
+.band.dug::after{background:#000000a0;box-shadow:inset 4px 0 0 #0006,inset -4px 0 0 #fff2}
+.band.now{outline:4px solid var(--gold);outline-offset:-4px}
+.sky{flex:.8;background:#7ec8f0;border:0;color:#123}.sky b{text-shadow:2px 2px 0 #fff8}.sky::before{background:var(--clouds) repeat-x 10px 10px/120px 40px;opacity:1}
+.grass{flex:.35;background:var(--grass);overflow:visible}.grass::before{inset:auto 0 100% 0;height:16px;background:var(--blades) repeat-x bottom/32px 16px;opacity:1}
+.l6{background:#3e2412}.l5{background:#5d5a57}.l4{background:#7a4a2a}.l3{background:#9a3a20}.l2{background:#7c1c10}
+.l1{background:#e0501a}.l0{background:#ffb22a}.l0::before,.l1::before,.l2::before{background:var(--embers);background-size:120px}
+.l6::before{background:var(--roots) repeat-x top/100px 70px,var(--pebbles);background-size:100px 70px,120px}
+.worm{position:absolute;left:50%;width:48px;height:72px;margin-left:-24px;top:0;transition:top 1.4s steps(14);z-index:2}
+/* card */
+.card{background:var(--card);padding:clamp(18px,3vw,32px);display:flex;flex-direction:column;gap:16px;margin:4px}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mut)}
+.meta .sc{color:var(--ink)}
+.layer{font:12px/1.6 "Press Start 2P",monospace;color:var(--hot)}
+.fact{color:var(--mut);margin:-8px 0 0}
+.q{font-size:clamp(16px,2.6vw,24px);line-height:1.5;text-wrap:balance}
+.timer{height:20px;background:var(--field);box-shadow:0 0 0 4px var(--line)}
+.timer i{display:block;height:100%;width:100%;background:repeating-linear-gradient(90deg,var(--hot) 0 calc(4% - 3px),#0000 calc(4% - 3px) 4%)}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+input{flex:1 1 200px;font:24px VT323,monospace;padding:10px 14px;min-height:52px;border:0;border-radius:0;background:var(--field);color:var(--ink);box-shadow:0 0 0 4px var(--line);margin:4px}
+input:focus-visible{outline:4px solid var(--pink);outline-offset:4px}
+button{font:12px/1.4 "Press Start 2P",monospace;min-height:52px;padding:12px 18px;border:0;border-radius:0;cursor:pointer;background:var(--pink);color:#1d0710;margin:4px;
+ box-shadow:0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,inset -4px -4px 0 0 #0004,inset 4px 4px 0 0 #fff6}
+button:active{transform:translate(2px,2px);box-shadow:0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,inset 4px 4px 0 0 #0004}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:6px}
+button.go{background:var(--hot);color:#2b0c00}button.alt{background:var(--field);color:var(--ink)}
+.tier{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;background:var(--field);box-shadow:0 0 0 4px var(--line);margin:4px}
+.tier strong{font:400 15px/1.5 "Press Start 2P",monospace}.tier .pts{margin-left:auto;font:400 22px "Press Start 2P",monospace;color:var(--hot);white-space:nowrap}
+.you{color:var(--mut)}
+ol{margin:0;padding-left:1.4em}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:4px dotted var(--mut);text-align:left;font-weight:400}th{font:10px/1.6 "Press Start 2P",monospace}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:20px;color:var(--mut);margin:0}
+.big{font:400 clamp(34px,7vw,60px)/1.1 "Press Start 2P",monospace;color:var(--hot)}
+@media(max-width:600px){main{grid-template-columns:84px minmax(0,1fr);gap:14px}.band{font-size:8px;padding:4px}.shaft{min-height:580px}.worm{width:36px;height:54px;margin-left:-18px}.lbrow{grid-template-columns:2em 24px minmax(0,1fr) auto;gap:8px}
+ .tier strong{font-size:12px}.tier .pts{font-size:18px}button{font-size:10px;padding:10px 12px}table{font-size:19px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:4px dotted var(--mut)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:5.6em}.stack td::before{content:attr(data-l);float:inline-start;width:5.2em;margin-inline-start:-5.6em;color:var(--mut)}.stack td.n{text-align:start}}
+@media(prefers-reduced-motion:reduce){.worm{transition:none}.frames svg{animation:none}.frames svg+svg{display:none}.crit{animation:none;transform:translateX(var(--x))}}
+
+.worm svg{display:block;width:100%;height:100%;animation:jig .6s steps(1) infinite}
+@keyframes jig{50%{transform:translateY(-3px)}}
+.glow-lava{filter:drop-shadow(0 0 3px #ff7a1a) drop-shadow(0 0 8px #ff4a00)}
+.glow-alien{filter:drop-shadow(0 0 3px #6ff4ff) drop-shadow(0 0 8px #19b8d8)}
+.glow-holy{filter:drop-shadow(0 0 5px #ffe28a)}
+.edge{filter:drop-shadow(1px 0 0 #fffa) drop-shadow(-1px 0 0 #fffa) drop-shadow(0 -1px 0 #fffa)}
+.lbband{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 max(4vw,14px) 56px}
+.lb{background:var(--card);padding:clamp(16px,3vw,28px);margin:4px;display:flex;flex-direction:column;gap:12px}
+.lbhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:12px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:8px 12px;font-size:10px}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#1d0f07}
+.lbrow{display:grid;grid-template-columns:2.6em 28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px;border-bottom:4px dotted var(--mut)}
+.lbrow.me{background:var(--field)}
+.lbrow .rk{font:12px "Press Start 2P",monospace;color:var(--hot)}
+.lbrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbrow .sc{font:12px "Press Start 2P",monospace;white-space:nowrap}
+.lbrow svg{display:block}
+.note{color:var(--mut);font-size:20px;margin:0}.note:empty{display:none}
+.card.bonus{outline:4px dashed var(--pink);outline-offset:10px}
+.tag{display:inline-block;font:10px/1.6 "Press Start 2P",monospace;background:var(--pink);color:#1d0710;padding:4px 8px}
+.cd{font:11px/1.8 "Press Start 2P",monospace;color:var(--hot);margin:0}
+.ov{position:fixed;inset:0;z-index:50;background:#0b0603eb;display:none;padding:20px 16px;overflow:auto}
+.ov.on{display:flex}
+.ovbox{background:var(--card);color:var(--ink);padding:clamp(16px,3vw,28px);max-width:600px;width:100%;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;margin:auto}
+.pop{width:min(56vw,260px);aspect-ratio:2/3;animation:pop 1.8s steps(12) forwards}
+.pop svg{width:100%;height:100%;display:block}
+@keyframes pop{0%{transform:translateY(60vh) scale(.15)}55%{transform:translateY(0) scale(1)}70%{transform:scale(1.15) rotate(-5deg)}85%{transform:scale(1.08) rotate(5deg)}100%{transform:scale(1.1)}}
+.wheelwrap{position:relative;width:min(78vw,330px);aspect-ratio:1}
+.wheel{width:100%;height:100%;transition:transform 4.3s cubic-bezier(.12,.8,.2,1)}
+.ptr{position:absolute;left:50%;top:-10px;margin-left:-15px;width:30px;height:32px;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:16px;width:100%;padding:4px}
+button.sk{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--field);color:var(--ink);font:18px/1.1 VT323,monospace;padding:10px 6px;box-shadow:0 0 0 4px var(--line)}
+button.sk[aria-pressed=true]{background:var(--gold);color:#1d0f07}
+button.sk:disabled{cursor:default}
+.sk svg{width:48px;height:72px;display:block}
+.lock svg{filter:brightness(0);opacity:.5}
+.reveal svg{width:120px;height:180px;display:block}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.wheel{transition:none}.worm svg{animation:none}}
+</style>
+</head>
+<body>
+<div class="soil" id="soil" aria-hidden="true"></div>
+<header><h1>One in a <span>Wormion</span></h1><p>Crawl from Earth's core to the grass. The most common answers climb the highest.</p></header>
+<div class="burrow" id="burrow" aria-hidden="true"></div>
+<main>
+  <div class="shaft pix" id="shaft" aria-label="Dig shaft from the core to the surface">
+    <div class="band sky"><b>Surface</b></div>
+    <div class="band grass" id="b7"></div>
+    <div class="band l6" id="b6"><b>Topsoil</b></div>
+    <div class="band l5" id="b5"><b>Bedrock</b></div>
+    <div class="band l4" id="b4"><b>Crust</b></div>
+    <div class="band l3" id="b3"><b>Upper mantle</b></div>
+    <div class="band l2" id="b2"><b>Lower mantle</b></div>
+    <div class="band l1" id="b1"><b>Outer core</b></div>
+    <div class="band l0" id="b0"><b>Inner core</b></div>
+    <div class="worm" id="worm" aria-hidden="true"></div>
+  </div>
+  <section class="card pix" id="card" aria-live="polite"></section>
+</main>
+<section class="lbband"><div class="lb pix">
+  <div class="lbhead"><h2 class="q">Leaderboard</h2><div class="tabs"><button class="alt" id="tToday" aria-pressed="true">Today</button><button class="alt" id="tAll" aria-pressed="false">All-time</button><button id="tLock">My worms</button></div></div>
+  <div id="lbList"><p class="note">Loading scores…</p></div>
+  <p class="note" id="lbNote"></p>
+</div></section>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Worm skins"></div>
+<script>
+{
+const LAYERS=[
+ ["Inner core","6,371 km down","A solid iron ball about as hot as the Sun's surface."],
+ ["Outer core","5,150 km down","Swirling liquid iron here makes Earth's magnetic field."],
+ ["Lower mantle","2,890 km down","Hot rock squeezed under crushing pressure."],
+ ["Upper mantle","660 km down","Rock so hot it slowly flows, like very thick putty."],
+ ["Crust","35 km down","The thin rocky skin of the planet."],
+ ["Bedrock","10 m down","Solid rock under all the dirt."],
+ ["Topsoil","30 cm down","Roots, beetles and plenty of fellow worms."]];
+const P=[
+["Name a chemical element","oxygen|hydrogen|carbon|gold|iron|nitrogen|helium|silver|sodium|calcium|copper|lead|uranium|neon|aluminum/aluminium|potassium|chlorine|zinc|mercury|platinum|magnesium|sulfur/sulphur|titanium|lithium|tin|plutonium|phosphorus|silicon|nickel|iodine|argon|cobalt|radon|fluorine|chromium|tungsten|krypton|xenon|radium|boron|bismuth|cesium/caesium|beryllium|gallium|osmium|einsteinium|ytterbium|praseodymium"],
+["Name a country in Africa","egypt|nigeria|south africa|kenya|morocco|ethiopia|ghana|madagascar|algeria|somalia|sudan|congo/drc/democratic republic of the congo/republic of the congo|zimbabwe|tanzania|uganda|libya|tunisia|senegal|rwanda|cameroon|angola|mali|namibia|botswana|zambia|mozambique|ivory coast/cote divoire|chad|niger|liberia|sierra leone|eritrea|malawi|gabon|burkina faso|benin|togo|lesotho|eswatini/swaziland|gambia|guinea|mauritania|djibouti|burundi|south sudan|cape verde/cabo verde|comoros|seychelles|mauritius|equatorial guinea|sao tome and principe|guinea bissau|central african republic"],
+["Name a bone in the human body","femur|skull/cranium|rib|spine/vertebra/vertebrae/spinal column/backbone|tibia|humerus|fibula|pelvis/hip bone|radius|ulna|clavicle/collarbone|jaw/jawbone/mandible|scapula/shoulder blade|sternum/breastbone|patella/kneecap|coccyx/tailbone|phalanges/phalanx|sacrum|metacarpal|metatarsal|stapes/stirrup|maxilla|carpal|tarsal|hyoid|incus/anvil|malleus/hammer|ilium|ischium|talus|calcaneus/heel bone|zygomatic/cheekbone|temporal|occipital|sphenoid|ethmoid|scaphoid|lunate|navicular|cuboid|pisiform|vomer"],
+["Name a Greek god or goddess","zeus|poseidon|hades|athena|aphrodite|apollo|ares|hera|hermes|artemis|demeter|dionysus|hephaestus|persephone|kronos/cronus|eros|nike|hestia|gaia|nyx|helios|selene|eos|pan|nemesis|hecate|iris|morpheus|hypnos|thanatos|tyche|uranus|rhea|themis|asclepius|hebe|eris|aeolus|triton|mnemosyne|chaos"],
+["Name a dinosaur","t rex/trex/tyrannosaurus/tyrannosaurus rex|triceratops|velociraptor/raptor|stegosaurus|brachiosaurus|spinosaurus|diplodocus|ankylosaurus|brontosaurus|allosaurus|iguanodon|parasaurolophus|apatosaurus|pachycephalosaurus|carnotaurus|dilophosaurus|archaeopteryx|gallimimus|giganotosaurus|compsognathus|deinonychus|argentinosaurus|baryonyx|therizinosaurus|maiasaura|oviraptor|protoceratops|microraptor|edmontosaurus|troodon|utahraptor|ceratosaurus|kentrosaurus|amargasaurus|sinosauropteryx"],
+["Name a constellation","big dipper/ursa major/great bear|orion|little dipper/ursa minor|cassiopeia|scorpio/scorpius|leo|gemini|taurus|aries|cancer|virgo|libra|sagittarius|capricorn/capricornus|aquarius|pisces|draco|andromeda|pegasus|perseus|cygnus|lyra|hercules|canis major|southern cross/crux|aquila|cepheus|centaurus|bootes|auriga|hydra|monoceros|lepus|corvus|cetus|eridanus|ophiuchus|vulpecula|camelopardalis|fornax|reticulum"],
+["Name a type of cloud","cumulus|cirrus|stratus|nimbus|cumulonimbus|nimbostratus|altostratus|altocumulus|cirrostratus|cirrocumulus|stratocumulus|mammatus|lenticular|fog|contrail|noctilucent|shelf cloud|wall cloud|funnel cloud|pileus|anvil|nacreous|asperitas|kelvin helmholtz/fluctus|pyrocumulus|virga"],
+["Name a gemstone or mineral","diamond|ruby|emerald|sapphire|amethyst|quartz|topaz|opal|pearl|jade|garnet|turquoise|onyx|obsidian|aquamarine|peridot|citrine|tourmaline|moonstone|lapis lazuli|tanzanite|agate|jasper|malachite|feldspar|mica|pyrite/fools gold|calcite|gypsum|talc|fluorite|hematite|zircon|beryl|alexandrite|spinel|rhodochrosite|labradorite|corundum|apatite|kunzite|benitoite|painite"],
+["Name a Shakespeare play","romeo and juliet|hamlet|macbeth|othello|a midsummer nights dream|king lear|julius caesar|the tempest|much ado about nothing|twelfth night|the merchant of venice|the taming of the shrew|as you like it|richard iii/richard the third/richard 3|antony and cleopatra|henry v/henry the fifth/henry 5|the comedy of errors|the winters tale|coriolanus|titus andronicus|measure for measure|alls well that ends well|the merry wives of windsor|loves labours lost/loves labors lost|richard ii/richard 2|henry iv/henry 4|troilus and cressida|cymbeline|pericles|timon of athens|the two gentlemen of verona|king john|henry vi/henry 6|henry viii/henry 8|the two noble kinsmen"],
+["Name a famous painter","picasso/pablo picasso|van gogh/vincent van gogh|leonardo da vinci/da vinci/leonardo|monet/claude monet|michelangelo|rembrandt|frida kahlo/kahlo/frida|salvador dali/dali|andy warhol/warhol|bob ross|georgia okeeffe/okeeffe|raphael|jackson pollock/pollock|matisse/henri matisse|vermeer|renoir|cezanne|edvard munch/munch|gustav klimt/klimt|degas|botticelli|caravaggio|goya|magritte|kandinsky|rothko|basquiat|hokusai|turner|seurat|manet|el greco|titian|gauguin|edward hopper/hopper|whistler|chagall|mondrian|hieronymus bosch/bosch|bruegel/brueghel|durer|artemisia gentileschi/gentileschi|hilma af klint"],
+["Name a programming language","python|java|javascript/js|c++/cpp|c|c#/c sharp|html|ruby|swift|php|sql|go/golang|rust|kotlin|typescript|scratch|r|perl|assembly|lua|matlab|fortran|cobol|haskell|scala|dart|lisp|pascal|basic|julia|objective c|elixir|erlang|clojure|prolog|ocaml|f#|zig"],
+["Name a dog breed","golden retriever|labrador/lab/labrador retriever|german shepherd|poodle|bulldog|chihuahua|husky/siberian husky|beagle|pug|dachshund/wiener dog|rottweiler|pitbull/pit bull|corgi|boxer|great dane|border collie|shih tzu|yorkie/yorkshire terrier|doberman|pomeranian|dalmatian|french bulldog/frenchie|bernese mountain dog|australian shepherd|saint bernard/st bernard|maltese|greyhound|cocker spaniel|shiba inu|samoyed|bloodhound|mastiff|akita|newfoundland|basset hound|whippet|weimaraner|vizsla|bichon frise|cavalier king charles spaniel|basenji|xoloitzcuintli|komondor|puli|borzoi|otterhound"],
+["Name a type of cheese","cheddar|mozzarella|swiss|parmesan/parmigiano/parmigiano reggiano|brie|american|provolone|gouda|feta|blue cheese/blue|pepper jack|colby jack/colby|cream cheese|monterey jack|camembert|ricotta|goat cheese/chevre|gruyere|cottage cheese|muenster/munster|havarti|manchego|gorgonzola|roquefort|stilton|halloumi|burrata|mascarpone|emmental|asiago|paneer|edam|pecorino|fontina|limburger|queso fresco|raclette|taleggio|comte|jarlsberg|wensleydale|epoisses|casu marzu"],
+["Name a US state capital","sacramento|austin|boston|atlanta|denver|phoenix|honolulu|nashville|albany|tallahassee|springfield|columbus|indianapolis|richmond|salt lake city|lansing|harrisburg|olympia|raleigh|annapolis|baton rouge|little rock|oklahoma city|santa fe|providence|hartford|madison|saint paul/st paul|des moines|lincoln|topeka|boise|helena|cheyenne|carson city|salem|juneau|jackson|montgomery|frankfort|columbia|charleston|dover|trenton|concord|montpelier|augusta|bismarck|pierre|jefferson city"],
+["Name a phobia","arachnophobia|claustrophobia|acrophobia|agoraphobia|aquaphobia/hydrophobia|trypophobia|nyctophobia|coulrophobia|ophidiophobia|glossophobia|germaphobia/mysophobia|thanatophobia|emetophobia|cynophobia|aerophobia/aviophobia|astraphobia|hemophobia|trypanophobia|triskaidekaphobia|nomophobia|hippopotomonstrosesquippedaliophobia|arachibutyrophobia|phobophobia|pyrophobia|entomophobia|ailurophobia|ombrophobia|chronophobia|somniphobia|philophobia"],
+["Name a Roman emperor","augustus|nero|caligula|marcus aurelius|constantine|hadrian|tiberius|claudius|trajan|commodus|vespasian|titus|diocletian|domitian|caracalla|septimius severus|elagabalus|antoninus pius|justinian|theodosius|valerian|aurelian|galba|otho|vitellius|nerva|maximinus thrax|gallienus|probus|julian|romulus augustulus|valentinian|honorius|zeno|philip the arab|pertinax|didius julianus|geta|macrinus|severus alexander|decius|jovian"],
+["Name a classical composer","mozart|beethoven|bach|chopin|tchaikovsky|vivaldi|handel|debussy|brahms|schubert|haydn|wagner|liszt|strauss|verdi|stravinsky|rachmaninoff|mendelssohn|dvorak|puccini|grieg|ravel|mahler|gershwin|copland|holst|satie|prokofiev|shostakovich|elgar|bizet|rossini|saint saens|philip glass|sibelius|bartok|schumann|clara schumann|hildegard von bingen|monteverdi|purcell|scarlatti|ligeti|arvo part"],
+["Name a moon in our solar system","the moon/moon/luna|europa|titan|io|ganymede|callisto|phobos|deimos|enceladus|triton|charon|mimas|miranda|oberon|titania|rhea|iapetus|dione|tethys|ariel|umbriel|hyperion|nereid|proteus|amalthea|himalia|phoebe|puck|janus|epimetheus|pandora|prometheus|metis|thebe|nix|hydra|kerberos|styx|dysnomia"],
+["Name a language spoken in Europe","english|french|spanish|german|italian|portuguese|russian|dutch|greek|polish|swedish|norwegian|danish|finnish|ukrainian|irish/irish gaelic|welsh|czech|hungarian|romanian|turkish|icelandic|croatian|serbian|bulgarian|albanian|latvian|lithuanian|estonian|slovak|slovenian/slovene|basque|catalan|maltese|scottish gaelic/gaelic|luxembourgish|romansh|breton|galician|faroese|sami|cornish|frisian|manx|sorbian|occitan|corsican"],
+["Name a type of rock","granite|marble|obsidian|limestone|sandstone|basalt|slate|pumice|shale|coal|chalk|igneous|sedimentary|metamorphic|gneiss|schist|flint|lava rock|conglomerate|quartzite|travertine|dolomite|andesite|rhyolite|diorite|gabbro|tuff|breccia|soapstone|scoria|chert|peridotite|mudstone|siltstone|phyllite|eclogite|anthracite|amphibolite|komatiite"],
+["Name a bird of prey","eagle/bald eagle/golden eagle|hawk/red tailed hawk|owl|falcon/peregrine falcon/peregrine|vulture|condor|osprey|kestrel|buzzard|harrier|kite|harpy eagle|secretary bird|caracara|goshawk|sparrowhawk|merlin|hobby|lammergeier/bearded vulture|gyrfalcon|snail kite"]
+].map(([q,a])=>({q,a:a.split("|").map(x=>x.split("/"))}));
+const TIERS=[["One in a Wormion",100,0],["Can of Worms",85,2],["Wiggle Room",60,5],["Middle Dirt",30,9],["Odd Worm",15,15],["Lone Grub",10,999]];
+const ROCK=["Hit a rock",0];
+const $=id=>document.getElementById(id), card=$("card"), worm=$("worm"), ov=$("ov");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\+\+/g,"pp").replace(/#/g,"sharp").replace(/&/g," and ").replace(/['’]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim().replace(/^(a|an|the|some) /,"");
+const forms=s=>{const n=norm(s),o=new Set([n]);if(n.endsWith("ies"))o.add(n.slice(0,-3)+"y");if(n.endsWith("es"))o.add(n.slice(0,-2));if(n.endsWith("s")&&!n.endsWith("ss"))o.add(n.slice(0,-1));return[...o].map(x=>x.replace(/ /g,""))};
+const lev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
+function rankOf(pr,input){
+  const f=forms(input);if(!f[0])return -1;
+  const keys=pr.a.map(al=>al.flatMap(forms));
+  for(let i=0;i<keys.length;i++)if(keys[i].some(k=>f.includes(k)))return i;
+  for(let i=0;i<keys.length;i++)if(keys[i].some(k=>k.length>=5&&f.some(x=>lev(x,k)<=(k.length>=9?2:1))))return i;
+  return -1}
+const tierOf=r=>r<0?ROCK:TIERS.find(t=>r<=t[2]);
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---- daily clock: a new crawl every day at 8 a.m. Pacific ----
+const LA="America/Los_Angeles";
+const dayKey=()=>new Intl.DateTimeFormat("en-CA",{timeZone:LA,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()-8*3600e3));
+function untilReset(){
+  const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:LA,hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const left=86400-(((+p.hour-8+24)%24)*3600+(+p.minute)*60+(+p.second));
+  return `${Math.floor(left/3600)}h ${String(Math.floor(left%3600/60)).padStart(2,"0")}m ${String(left%60).padStart(2,"0")}s`}
+let DAY=dayKey();
+function dayList(){const seed=[..."v3"+DAY].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261);
+  const r=rng(seed),idx=P.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx}
+let LIST=dayList();
+
+// ---- skins (16 x 24 pixel sprites) ----
+function sprA(rows,pal,attrs){let s="";
+  rows.forEach((r,y)=>{let x=0;while(x<r.length){const c=r[x];if(!pal[c]){x++;continue}let e=x;while(r[e]===c)e++;s+=`<rect x="${x}" y="${y}" width="${e-x}" height="1" fill="${pal[c]}"/>`;x=e}});
+  return `<svg viewBox="0 0 16 24" ${attrs} shape-rendering="crispEdges">${s}</svg>`}
+const WP={O:"#5a1428",P:"#ef7f99",H:"#ffd0dc",D:"#c3567a",L:"#f7b3c3",K:"#1a0610",W:"#fff"};
+const BASE=["................","......OOOO......",".....OPPPPO.....","....OPPHHPPO....","....OPWKPWKO....","....OPKKPKKO....","....OPPPPPPO....","....OPDPPDPO....",".....OPDDPO.....",".....OLLLLO.....",".....OLLLLO.....",".....OPPPPO.....",".....ODDDDO.....","......OPPPPO....","......ODDDDO....","......OPPPPO....",".....OPPPPO.....",".....ODDDDO.....",".....OPPPPO.....","......OPPPPO....","......ODDDDO....","......OPPPPO....",".......OOOO.....","................"];
+const SK=[
+ {name:"Original Wiggler",blurb:"The classic pink crawler.",pal:WP,rows:BASE},
+ {name:"OG",blurb:"Cardboard shrimp parts, taped on with love. Fooling nobody.",cls:"",pal:{...WP,C:"#c89a5e",c:"#8f6534",G:"#cfd3d6"},rows:["..c..........c..","...c..OOOO..c...","....cOPPPPOc....","....OPPHHPPO....","....OPWKPWKO....","....OPKKPKKO....","....OPPPPPPO....","...GOPDPPDPOG...","..CCCOPDDPOCCC..","..cCCOCCCCOCCc..","....cOGGGGOc....",".CC..OCCCCO..CC.","..cC.OccccO.Cc..","......OCCCCO....",".CC...OGGGGO.CC.","..cC..OCCCCO.Cc.",".....OCCCCO.....",".....OccccO.....",".....OPPPPO.....","......OPPPPO....",".....cGGGGGc....","....CCCcCcCCC...","...CCc.C.C.cCC..","...c....c....c.."]},
+ {name:"Magma Noodle",blurb:"Forged in the outer core. Still warm.",cls:"glow-lava",pal:{O:"#3a0d02",P:"#ff7a1a",H:"#fff3a0",D:"#5a1606",L:"#ffd040",K:"#1a0500",W:"#fff7c0"},rows:BASE},
+ {name:"Holy Wriggler",blurb:"Robed, haloed and full of grace.",cls:"glow-holy",pal:{Y:"#ffd54a",h:"#6b4423",b:"#5a3a1e",F:"#f2a7b5",K:"#2a1208",D:"#8a3040",R:"#f6f2e6",r:"#cfc6b0",S:"#b8282c",B:"#2f5aa8",n:"#7a4a22",O:"#5a1428"},rows:[".....YYYYYY.....","....Y......Y....",".....YYYYYY.....",".....hhhhhh.....","....hFFFFFFh....","....hFKFFKFh....","....hFFFFFFh....","....hbFDDFbh....","....hhbbbbhh....","....hRbbbbRh....",".....RRRRRR.....","....BRRRRRRS....","....BBRRRRSS....","....BBRRRSSR....",".....BRRSSRR....",".....BRSSRRr....",".....BRRRRRr....",".....RRRRRRr....",".....RRRRRRr....",".....rRRRRrr....",".....rrRRrrr....","......FFFF......","......nFFn......",".......OO......."]},
+ {name:"Cloud Nine",blurb:"A rainbow worm lounging on a fluffy cloud.",pal:{O:"#3a2240",R:"#ff4a4a",H:"#ffb0b0",K:"#1a0610",W:"#fff",A:"#ff9a2a",Y:"#ffe14a",G:"#4ad66a",B:"#3a8aff",V:"#9a5aff",w:"#c9d6e6"},rows:["................","......OOOO......",".....ORRRRO.....","....ORRHRRRO....","....ORWKRWKO....","....ORKKRKKO....","....ORRRRRRO....","....OAAAAAAO....",".....OAAAAO.....",".....OYYYYO.....",".....OYYYYO.....",".....OGGGGO.....",".....OGGGGO.....","......OBBBBO....","......OBBBBO....","......OVVVVO....",".....OVVVVO.....","..WWW.OVVO..WW..",".WWWWWWWWWWWWWW.","WWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWW","wWWWWWWWWWWWWWWw",".wwwWWwwwwWWwww.","...www....www..."]},
+ {name:"The Mole Rodeo",blurb:"A white horse riding a naked mole rat. Don't ask.",pal:{M:"#9a9aae",W:"#f7f7f2",w:"#c8c8c0",K:"#111",N:"#b9a0a0",h:"#4a4a52",O:"#5e2f20",S:"#e8b9a1",s:"#c48a72",T:"#f6eab8"},rows:["........MMW.....",".......MWWWW....","......MWWKWWW...","......MWWWWWWWN.","......MWWWWwWWN.",".....MMWWW..ww..",".....MWWWW......","....WWWWWWW.....","...WWWWWWWWW....","..wWWWWWWWWWW...","..wWWWWWWWWWw...","...wWW.WW.WWw...","...hh..WW..hh...","........hh......","...OOOOOOOOOO...","..OSSsSSsSSSSO..",".OSSSsSSsSSSKSO.","OSSSSsSSsSSSSSNO","OSSSSsSSsSSSSSSO",".OSSSsSSsSSSSTTO","..OOOOOOOOOOOTT.","...Os..Os.Os.Os.","...OO..OO.OO.OO.","................"]},
+ {name:"Middle Management",blurb:"Arms, legs, a red tie and a 9 a.m. meeting.",pal:{...WP,X:"#ffffff",T:"#d0242c",J:"#26365e",G:"#5a616c",b:"#111",C:"#7a4a22",c:"#3a220e"},rows:["................","......OOOO......",".....OPPPPO.....","....OPPHHPPO....","....OPWKPWKO....","....OPKKPKKO....","....OPPDDPPO....",".....OPPPPO.....","....JJXTTXJJ....","...JJJXTTXJJJ...","..PJJJJTTJJJJP..","..PJJJJTTJJJJP..","..PJJJJJJJJJJP..","..P.JJJJJJJJ.P..","..P..JJJJJJ..cc.",".PP..GGGGGG.CCCC",".....GGGGGG.CCCC",".....GGG.GG.CCCC",".....GG..GG.....",".....GG..GG.....",".....GG..GG.....",".....GG..GG.....","....bbb..bbb....","................"]},
+ {name:"Wormicorn",blurb:"A horn on top and horse hooves below. Majestic.",pal:{O:"#7a4a6a",P:"#fde6f2",D:"#e0a8c8",H:"#fff",K:"#2a0d20",W:"#fff",Y:"#ffd54a",y:"#d9a520",R:"#ff6fa8",V:"#9a6bff",A:"#5fe0e0",g:"#f3cfe2",h:"#8a6a4a"},rows:["........Y.......",".......YY.......","......OyYO......",".....OPPPPOR....","....OPPHHPPOV...","....OPWKPWKOA...","....OPKKPKKOR...","....OPPPPPPOV...",".....OPDDPOA....",".....OPPPPOR....","..ggOPPPPPPOgg..",".hgg.ODDDDO.ggh.",".h...OPPPPO...h.","......OPPPPO....","......ODDDDO....","......OPPPPO....","...gg.OPPPPO.gg.","..hgg.ODDDDO.ggh","..h...OPPPPO...h",".....OPPPPO.....",".....ODDDDO.....","......OPPPO.....",".......OOO......","................"]},
+ {name:"Eau de Dirt",blurb:"Bushy tail, beady little eyes, a certain aroma.",cls:"edge",pal:{B:"#26262e",X:"#f4f4f4",W:"#ffffff",N:"#e58a9a"},rows:["................","......BBBB......",".....BBXXBB.....","....BBBXXBBB....","....BWBXXBWB....","....BBBXXBBB....","....BBBNNBBB....",".....BBXXBB.BBB.",".....BBXXBBBBXBB",".....BBXXBBBXXBB",".....BBXXBB.BXXB","......BBXXBB.BXB","......BBXXBB.BXB","......BBXXBB.BXB",".....BBXXBB..BXB",".....BBXXBB.BXB.",".....BBXXBB.BXB.","......BBXXBBXB..","......BBXXBBB...","......BBXXBB....",".....BBXXBB.....",".....BBXXBB.....","......BBBB......","................"]},
+ {name:"Glowstick Gigi",blurb:"Space buns, neon leg fluff and very tall legs.",pal:{...WP,U:"#ff4fd8",L:"#b6ff3a",T:"#ff4fa8",t:"#ff9ad0",F:"#39e6ff",f:"#ff4fd8",b:"#1a1a1a"},rows:["...UU......UU...","..UUUUOOOOUUUU..","...UUOPPPPOUU...","....OPPHHPPO....","....OPWKPWKO....","....OPKKPKKO....","....OPPDDPPO....",".....OPPPPO.....","...PLLLLLLLLP...","..fP.LLLLLL.Pf..","..F..LLLLLL..F..",".....PPPPPP.....","...tTTtTTtTTt...","..TTtTTtTTtTTt..",".....PP..PP.....",".....PP..PP.....",".....PP..PP.....",".....PP..PP.....","....FFFF.FFFF...","....fFfF.FfFf...","....FFFF.FFFF...","....fFfF.FfFf...","....bbbb.bbbb...","....bbbb.bbbb..."]},
+ {name:"Chrome Nebula",blurb:"A neon-blue visitor in a chrome top and skirt.",cls:"glow-alien",pal:{g:"#b6ff3a",A:"#19b8d8",O:"#0a4a5a",B:"#6ff4ff",K:"#04121a",W:"#fff",S:"#e8eef5",s:"#9aa7b5"},rows:["...g........g...","....A......A....",".....A.OO.A.....",".....OBBBBO.....","....OBBBBBBO....","....OKKBBKKO....","....OKWBBKWO....","....OBBBBBBO....",".....OBAABO.....",".....SsWWsS.....","....BSWSSWSB....","...B.SsSSsS.B...","...B.sSSSSs.B...","...B.SSSSSS.B...","....SSWSSWSS....","...SSsSSSSsSS...","..SSWSSsSSWSSS..","..sssssssssss...",".....OBBBBO.....","......OBBBBO....","......OAAAAO....",".....OBBBBO.....","......OOOO......","................"]}];
+const skinSVG=(i,attrs="")=>{const s=SK[i]||SK[0];return sprA(s.rows,s.pal,`class="${s.cls||""}" ${attrs}`)};
+
+// ---- pixel art ----
+function spr(rows,pal,w,h){const W=Math.max(...rows.map(r=>r.length));let s="";
+  rows.forEach((r,y)=>{let x=0;while(x<r.length){const c=r[x];if(!pal[c]){x++;continue}let e=x;while(r[e]===c)e++;s+=`<rect x="${x}" y="${y}" width="${e-x}" height="1" fill="${pal[c]}"/>`;x=e}});
+  return `<svg viewBox="0 0 ${W} ${rows.length}" width="${w}" height="${h}" preserveAspectRatio="none" shape-rendering="crispEdges">${s}</svg>`}
+const crawlA=["................",".OOOOOOOOOOOOOO.","OPDPPDLLPDPPDPPO","OHDPPDLLPDPPDPKO",".OOOOOOOOOOOOOO."];
+const crawlB=["................","...OOOOOOOOOOOO.","..OPDPDLLPDPDPPO","..OHDPDLLPDPDPKO","...OOOOOOOOOOOO."];
+const MP={O:"#5e2f20",S:"#e8b9a1",s:"#c48a72",H:"#f8dccb",K:"#140805",T:"#f6eab8",N:"#d86f6a"};
+const moleTop=["......OOOOOOOOOO........","....OOHHHHHHHHHHOOOOO...","...OSSsSSSsSSSsSHHHHSO..","..OSSSsSSSsSSSsSSSSKSSO.",".OSSSSsSSSsSSSsSSSSSSSNO","OSSSSSsSSSsSSSsSSSSSSSSO","O.OSSSsSSSsSSSsSSSSSSSO.","...OSSSSSSSSSSSSSSSSOTTO","....OOOOOOOOOOOOOOOOOTT."];
+const moleA=moleTop.concat(["....OsO..OsO...OsO.OsO..","....OO...OO....OO..OO..."]);
+const moleB=moleTop.concat([".....OsO..OsO...OsO.OsO.",".....OO...OO....OO..OO.."]);
+const MOLE=`<span class="frames">${spr(moleA,MP,72,33)}${spr(moleB,MP,72,33)}</span>`;
+const WORM=`<span class="frames">${spr(crawlA,WP,64,20)}${spr(crawlB,WP,64,20)}</span>`;
+const R=rng(11),rnd=(a,b)=>a+R()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),root=document.documentElement.style;
+const tile=(w,h,b)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${b}</svg>`)}")`;
+const px=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+let pb="";for(let i=0;i<9;i++){const w=ri(2,4),h=ri(2,3),x=ri(1,38-w),y=ri(1,38-h);pb+=px(x,y,w,h,"#00000059")+px(x,y,1,1,"#ffffff2e")+px(x+1,y+h,w-1,1,"#0000003a")}
+for(let i=0;i<22;i++)pb+=px(ri(0,39),ri(0,39),1,1,i%3?"#00000045":"#ffffff22");
+root.setProperty("--pebbles",tile(40,40,pb));
+let em="";for(let i=0;i<14;i++)em+=px(ri(0,38),ri(0,38),ri(1,2),1,i%2?"#fff3a0aa":"#ffe0408c");for(let i=0;i<6;i++)em+=px(ri(0,37),ri(0,37),2,2,"#0000002e");
+root.setProperty("--embers",tile(40,40,em));
+let rt="";for(let i=0;i<3;i++){let x=ri(6,44),y=0;while(y<34){rt+=px(x,y,i?1:2,1,"#ecd8b4");if(R()<.35)x+=R()<.5?-1:1;if(R()<.12)rt+=px(x+1,y+1,1,1,"#ecd8b4")+px(x+2,y+2,1,1,"#ecd8b4");x=Math.max(2,Math.min(47,x));y++}}
+root.setProperty("--roots",tile(50,35,`<g opacity=".7">${rt}</g>`));
+root.setProperty("--blades",tile(8,4,px(0,2,8,2,"#4f9a2a")+px(1,0,1,2,"#7cc044")+px(3,1,1,1,"#4f9a2a")+px(5,0,1,2,"#7cc044")+px(6,1,1,1,"#4f9a2a")));
+root.setProperty("--clouds",tile(30,10,px(3,3,10,3,"#fff")+px(6,1,5,2,"#fff")+px(4,6,8,1,"#d8eefa")));
+function tunnel(box,top,h){box.insertAdjacentHTML("beforeend",`<div class="tun" style="top:${top};height:${h}px"></div>`)}
+function critter(box,top,mole,rev){const d=mole?rnd(22,36):rnd(40,65);
+  box.insertAdjacentHTML("beforeend",`<div class="crit${rev?" rev":""}" style="top:${top};--d:${d|0}s;--dl:${(-rnd(0,d)).toFixed(1)}s;--x:${ri(4,80)}vw"><span class="${rev?"fl":""}">${mole?MOLE:WORM}</span></div>`)}
+const bur=$("burrow");tunnel(bur,"6px",50);critter(bur,"15px",true,false);critter(bur,"15px",true,true);
+tunnel(bur,"72px",30);critter(bur,"77px",false,false);critter(bur,"77px",false,false);critter(bur,"77px",false,true);
+const soil=$("soil");[[34,1],[52,0],[66,1],[82,0],[93,1]].forEach(([y,m],i)=>{tunnel(soil,y+"%",m?50:30);critter(soil,`calc(${y}% + ${m?9:5}px)`,!!m,i%2===0);if(!m)critter(soil,`calc(${y}% + 5px)`,false,i%2===0)});
+
+
+
+// ---- saved state ----
+const KEY="wormion3";
+let G={name:"",skins:[0],equip:0,best:0};
+try{G={...G,...JSON.parse(store.get(KEY)||"{}")}}catch(e){}
+function rollDay(){if(G.day!==DAY){Object.assign(G,{day:DAY,r:0,score:0,res:[],done:false,started:false,pending:null,bi:0})}}
+rollDay();
+const save=()=>store.set(KEY,JSON.stringify(G));save();
+const setWorm=()=>{worm.innerHTML=skinSVG(G.equip)};
+
+// ---- shared leaderboard (Supabase) ----
+const SB_URL="https://ijrmffjxatohomwosbpi.supabase.co",SB_KEY="sb_publishable_UM5NSOMJIwl03sdv7O-Qkg_UYL4ytcR";
+const sbOn=!SB_URL.startsWith("__")&&!SB_KEY.startsWith("__");
+const sbH={apikey:SB_KEY,"Content-Type":"application/json"};
+const rid=()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+if(!G.pid){G.pid=rid();G.sec=rid()+rid();save()}
+let uid=G.pid,docs=[],wq=Promise.resolve(),tab="today";
+const lbMsg=t=>{$("lbNote").textContent=t};
+async function loadLB(){
+  if(!sbOn)return;
+  try{const r=await fetch(SB_URL+"/rest/v1/players?select=id,name,day,score,done,best,skin&order=updated_at.desc&limit=1000",{headers:sbH});
+    if(!r.ok)throw new Error(r.status);const j=await r.json();docs=Array.isArray(j)?j:[];lbMsg("");renderLB()}
+  catch(e){if(!docs.length)$("lbList").innerHTML="";lbMsg("The leaderboard couldn't load right now. It will try again shortly.")}}
+function push(){
+  if(!sbOn)return;
+  const body={p_id:G.pid,p_secret:G.sec,p_name:G.name||"Anonymous worm",p_day:G.day,p_score:G.done?G.score:0,p_done:!!G.done,p_best:+G.best||0,p_skin:+G.equip||0};
+  wq=wq.then(()=>fetch(SB_URL+"/rest/v1/rpc/save_player",{method:"POST",headers:sbH,body:JSON.stringify(body)})).then(r=>{if(!r.ok)throw 0;return loadLB()}).catch(()=>lbMsg("Your score couldn't be saved. Check your connection and finish again later."))}
+function renderLB(){
+  if(!sbOn)return;
+  const rows=(tab==="today"?docs.filter(d=>d.day===DAY&&d.done).sort((a,b)=>(+b.score||0)-(+a.score||0)):docs.filter(d=>+d.best>0).sort((a,b)=>(+b.best||0)-(+a.best||0))).slice(0,30);
+  $("lbList").innerHTML=rows.length?rows.map((d,i)=>{const sk=Number.isInteger(d.skin)&&SK[d.skin]?d.skin:0;
+    return `<div class="lbrow${d.id===uid?" me":""}"><span class="rk">${i+1}</span>${skinSVG(sk,'width="24" height="36"')}<span class="nm">${esc(String(d.name||"Anonymous worm").slice(0,14))}${d.id===uid?" (you)":""}</span><span class="sc">${+(tab==="today"?d.score:d.best)||0}</span></div>`}).join("")
+    :`<p class="note">${tab==="today"?"Nobody has surfaced today yet. Be the first worm up.":"No scores yet."}</p>`}
+function initDb(){
+  if(!sbOn){$("lbList").innerHTML="";lbMsg("The leaderboard isn't connected yet.");return}
+  loadLB();setInterval(loadLB,30000);if(G.done)push()}
+
+// ---- shaft ----
+let S={pos:0,screen:"home"},tick=null;
+function moveWorm(i){
+  document.querySelectorAll(".band").forEach(b=>b.classList.remove("now"));
+  for(let k=0;k<7;k++)$("b"+k).classList.toggle("dug",k<i);
+  const b=$("b"+i);if(i<7)b.classList.add("now");
+  S.pos=i;worm.style.top=(b.offsetTop+b.offsetHeight/2-worm.offsetHeight/2)+"px"}
+const ro=new ResizeObserver(()=>moveWorm(S.pos||0));ro.observe($("shaft"));
+
+// ---- screens ----
+const tierTable=`<table><thead><tr><th>Tier</th><th>Answer is</th><th class="n">Pts</th></tr></thead><tbody>
+  ${[["One in a Wormion","the #1 answer"],["Can of Worms","#2–3"],["Wiggle Room","#4–6"],["Middle Dirt","#7–10"],["Odd Worm","#11–16"],["Lone Grub","right but rare"],["Hit a rock","no match or time up"]].map((t,i)=>`<tr><td>${t[0]}</td><td>${t[1]}</td><td class="n">${i<6?TIERS[i][1]:0}</td></tr>`).join("")}</tbody></table>`;
+function home(){
+  clearInterval(tick);card.classList.remove("bonus");
+  if(G.done)return doneScreen();
+  S.screen="home";moveWorm(G.started?G.r:0);
+  const resume=G.started&&G.r>0;
+  card.innerHTML=`<div class="meta"><span>Daily crawl · ${DAY}</span><span>7 layers</span></div>
+  <h2 class="q">${resume?"Your worm is still underground":"Can you think like everyone else?"}</h2>
+  ${resume?`<p>You're in the ${LAYERS[Math.min(G.r,6)][0].toLowerCase()} with ${G.score} points. Keep crawling.</p>`:`<ol><li>Start as a worm at the center of the Earth.</li>
+  <li>Each layer asks one tough prompt. You get 25 seconds and one answer.</li>
+  <li>The <b>more people would say it</b>, the more points it scores.</li>
+  <li>Get a <b>One in a Wormion</b> (the #1 answer) to unlock a bonus round, where only the rarest answers win.</li>
+  <li>Win the bonus and your worm bursts out to spin the skin wheel. There are 10 skins to collect.</li></ol>${tierTable}`}
+  <label class="small" for="nm">Your worm name for the leaderboard</label>
+  <input id="nm" maxlength="14" value="${esc(G.name)}" placeholder="Sir Wiggles" autocomplete="off">
+  <div class="row"><button class="go" id="go">${resume?"Keep crawling":"Start today's crawl"}</button></div>
+  <p class="small">One crawl per day. New prompts every day at 8 a.m. Pacific. Answer rankings are our best guess at what most people say.</p>`;
+  const nm=$("nm");nm.onchange=()=>{G.name=nm.value.trim().slice(0,14);save()};
+  $("go").onclick=()=>{G.name=nm.value.trim().slice(0,14);save();resume?resumeGame():start()}}
+
+function start(){Object.assign(G,{started:true,r:0,score:0,res:[],done:false,pending:null,bi:0});save();moveWorm(0);round()}
+function resumeGame(){
+  if(G.pending===G.r&&G.res.length===G.r){G.res.push({q:P[LIST[G.r]].q,txt:"",t:ROCK[0],p:0});G.r++;G.pending=null;save()}
+  if(G.r>=7)return finish();moveWorm(G.r);round()}
+
+function timer(onEnd){const end=Date.now()+25000;clearInterval(tick);
+  tick=setInterval(()=>{const left=Math.max(0,end-Date.now()),s=Math.ceil(left/1000);const b=$("bar");if(!b){clearInterval(tick);return}b.style.width=(s*4)+"%";$("secs").textContent=s;if(!left)onEnd("")},100)}
+const askForm=ph=>`<div class="timer"><i id="bar"></i></div>
+  <form class="row" id="f"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph}" aria-label="Your answer"><button class="go">Dig</button></form>
+  <p class="small"><span id="secs">25</span> seconds left</p>`;
+
+function round(){
+  S.screen="play";card.classList.remove("bonus");
+  const i=G.r,L=LAYERS[i],pr=P[LIST[i]];G.pending=i;save();
+  card.innerHTML=`<div class="meta"><span>Layer ${i+1} of 7</span><span class="sc">Score ${G.score}</span></div>
+  <div class="layer">${L[0]} · ${L[1]}</div><p class="fact">${L[2]}</p>
+  <h2 class="q">${esc(pr.q)}</h2>${askForm("Most common answer…")}`;
+  $("ans").focus();$("f").onsubmit=e=>{e.preventDefault();answer($("ans").value)};timer(answer)}
+
+function answer(txt){
+  clearInterval(tick);txt=txt.trim();
+  const i=G.r,pr=P[LIST[i]],rk=txt?rankOf(pr,txt):-1,t=tierOf(rk),win=t[1]===100;
+  G.score+=t[1];G.res.push({q:pr.q,txt:txt.slice(0,40),t:t[0],p:t[1]});G.r=i+1;G.pending=null;save();
+  card.innerHTML=`<div class="meta"><span>Layer ${i+1} of 7</span><span class="sc">Score ${G.score}</span></div>
+  <h2 class="q">${esc(pr.q)}</h2>
+  <div class="tier"><div><strong>${t[0]}</strong><div class="you">${txt?"You said “"+esc(txt)+"”"+(rk>=0?" · ranked #"+(rk+1):""):"Time ran out"}</div></div><span class="pts">+${t[1]}</span></div>
+  ${win?`<p><span class="tag">Bonus unlocked</span></p><p>You found the #1 answer. Now flip your brain: in the bonus round, only the rarest answers count. Win it to spin for a worm skin.</p><button class="go" id="nx">Start bonus round</button>`
+  :`<button class="go" id="nx">${G.r>=7?"Break the surface":"Crawl up"}</button>`}`;
+  $("nx").focus();$("nx").onclick=win?bonus:next}
+function next(){card.classList.remove("bonus");if(G.r<7){moveWorm(G.r);round()}else finish()}
+
+function bonus(){
+  S.screen="play";
+  const pr=P[LIST[7+(G.bi%(P.length-7))]];G.bi++;save();
+  const rareN=Math.max(3,Math.ceil(pr.a.length*.25));
+  card.classList.add("bonus");
+  card.innerHTML=`<div class="meta"><span><span class="tag">Bonus round</span></span><span class="sc">Score ${G.score}</span></div>
+  <h2 class="q">${esc(pr.q)}</h2>
+  <p class="fact" style="margin:0">This time, rare wins. Only an answer in the ${rareN} rarest on our list counts. Anything common hits a rock.</p>
+  ${askForm("Your rarest answer…")}`;
+  $("ans").focus();
+  const done=txt=>{clearInterval(tick);txt=txt.trim();const rk=txt?rankOf(pr,txt):-1,ok=rk>=0&&rk>=pr.a.length-rareN;
+    card.innerHTML=`<div class="meta"><span><span class="tag">Bonus round</span></span><span class="sc">Score ${G.score}</span></div>
+    <h2 class="q">${esc(pr.q)}</h2>
+    <div class="tier"><div><strong>${ok?"One in a Wormion!":rk<0?"Hit a rock":"Too common"}</strong><div class="you">${!txt?"Time ran out":"You said “"+esc(txt)+"”"+(rk>=0?` · ranked #${rk+1} of ${pr.a.length}`:" · not on our list")}</div></div></div>
+    ${ok?`<p>A truly rare find. Your worm is ready to burst out of the dirt.</p><button class="go" id="nx">Pop out and spin</button>`
+    :`<p>No spin this time. Get another One in a Wormion to try again.</p><button class="go" id="nx">${G.r>=7?"Break the surface":"Crawl up"}</button>`}`;
+    $("nx").focus();$("nx").onclick=ok?wormOut:next};
+  $("f").onsubmit=e=>{e.preventDefault();done($("ans").value)};timer(done)}
+
+// ---- worm pops out, skin wheel ----
+const openOv=html=>{ov.innerHTML=`<div class="ovbox pix">${html}</div>`;ov.classList.add("on")};
+const closeOv=()=>{ov.classList.remove("on");ov.innerHTML=""};
+function wormOut(){openOv(`<div class="pop">${skinSVG(G.equip)}</div><h2 class="q">Your worm burst out of the dirt!</h2>`);setTimeout(wheelScreen,reduced?300:2000)}
+function wheelSVG(){const col=["#ff6a1a","#ef7f99","#ffc533","#4f9a2a","#3a8aff","#9a5aff","#e0501a","#5fe0e0","#fbe9c9","#b6ff3a"];let s="";
+  const pt=(a,r)=>[(Math.sin(a*Math.PI/180)*r).toFixed(1),(-Math.cos(a*Math.PI/180)*r).toFixed(1)];
+  for(let i=0;i<10;i++){const[a,b]=pt(i*36-18,150),[c,d]=pt(i*36+18,150);
+    s+=`<path d="M0 0L${a} ${b}A150 150 0 0 1 ${c} ${d}Z" fill="${col[i]}" stroke="#000" stroke-width="4"/><g transform="rotate(${i*36}) translate(0 -104)">${skinSVG(i+1,'x="-18" y="-27" width="36" height="54"')}</g>`}
+  return `<svg viewBox="-160 -160 320 320" width="100%" height="100%">${s}<circle r="152" fill="none" stroke="#000" stroke-width="8"/><circle r="22" fill="#1d0f07" stroke="#ffc533" stroke-width="6"/></svg>`}
+function wheelScreen(){
+  const own=new Set(G.skins),pool=[1,2,3,4,5,6,7,8,9,10].filter(k=>!own.has(k));
+  openOv(`<h2 class="q">Spin for a skin</h2>
+  <div class="wheelwrap"><svg class="ptr" viewBox="0 0 28 30"><polygon points="2,2 26,2 14,28" fill="#ffc533" stroke="#000" stroke-width="4"/></svg><div class="wheel" id="wh">${wheelSVG()}</div></div>
+  <button class="go" id="sp">Spin!</button>
+  <p class="small">${pool.length?`${pool.length} of 10 skins left to find.`:"You've found every skin, so this spin will be a repeat."}</p>`);
+  $("sp").focus();
+  $("sp").onclick=()=>{$("sp").disabled=true;
+    const pick=pool.length?pool[Math.floor(Math.random()*pool.length)]:1+Math.floor(Math.random()*10),dupe=own.has(pick);
+    if(!dupe){G.skins.push(pick);save();push()}
+    $("wh").style.transform=`rotate(${360*6-(pick-1)*36+Math.round(Math.random()*20-10)}deg)`;
+    setTimeout(()=>reveal(pick,dupe),reduced?100:4500)}}
+function reveal(pick,dupe){
+  openOv(`<p><span class="tag">${dupe?"Repeat skin":"New skin unlocked"}</span></p><div class="reveal">${skinSVG(pick)}</div>
+  <h2 class="q">${SK[pick].name}</h2><p style="margin:0">${SK[pick].blurb}</p>
+  <div class="row" style="justify-content:center"><button class="go" id="eq">Wear it</button><button class="alt" id="kc">Keep crawling</button></div>`);
+  const cont=()=>{closeOv();next()};
+  $("eq").onclick=()=>{G.equip=pick;save();setWorm();push();cont()};$("kc").onclick=cont}
+
+function locker(){
+  const own=new Set(G.skins);
+  openOv(`<h2 class="q">My worms</h2><p class="small" style="margin:0">${own.size-1} of 10 skins unlocked. Win a bonus round to spin for more.</p>
+  <div class="grid">${SK.map((s,i)=>own.has(i)?`<button class="sk" data-i="${i}" aria-pressed="${G.equip===i}">${skinSVG(i)}<span>${s.name}</span></button>`:`<button class="sk lock" disabled>${skinSVG(i)}<span>???</span></button>`).join("")}</div>
+  <button class="go" id="ovx">Done</button>`);
+  ov.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{G.equip=+b.dataset.i;save();setWorm();push();locker()});
+  $("ovx").onclick=closeOv}
+
+function finish(){
+  G.done=true;G.best=Math.max(+G.best||0,G.score);save();push();doneScreen()}
+function doneScreen(){
+  S.screen="done";clearInterval(tick);card.classList.remove("bonus");moveWorm(7);
+  const sc=G.score,rate=sc>=600?"Hive mind! You think exactly like everyone else.":sc>=420?"A very normal worm, in the best way.":sc>=250?"You surfaced, a bit off the beaten tunnel.":"A truly original worm. Nobody thinks like you.";
+  card.innerHTML=`<div class="meta"><span>Surface reached · ${DAY}</span><span>Best ${G.best}</span></div>
+  <div class="big">${sc}<span style="font-size:.4em;color:var(--mut)"> /700</span></div>
+  <h2 class="q">${rate}</h2>
+  <table class="stack"><thead><tr><th>Layer</th><th>Prompt</th><th>You said</th><th>Tier</th><th class="n">Pts</th></tr></thead><tbody>
+  ${G.res.map((r,i)=>`<tr><td>${LAYERS[i]?LAYERS[i][0]:""}</td><td>${esc(r.q)}</td><td>${r.txt?esc(r.txt):"—"}</td><td>${esc(r.t)}</td><td class="n">${+r.p||0}</td></tr>`).join("")}</tbody></table>
+  <p class="cd">Next crawl in <span data-cd>${untilReset()}</span></p>
+  <div class="row"><button class="go" id="lk">My worms</button><button class="alt" id="copy">Copy result</button></div>
+  <p class="small" id="msg">New prompts every day at 8 a.m. Pacific.</p>`;
+  $("lk").onclick=locker;
+  $("copy").onclick=async()=>{const line="One in a Wormion "+DAY+": "+sc+"/700\n"+G.res.map(r=>r.p>=85?"🟪":r.p>=30?"🟫":r.p>0?"⬜":"🪨").join("");
+    try{await navigator.clipboard.writeText(line);$("msg").textContent="Copied. Paste it to a friend."}catch(e){$("msg").textContent=line}}}
+
+setInterval(()=>{document.querySelectorAll("[data-cd]").forEach(e=>e.textContent=untilReset());
+  const k=dayKey();if(k!==DAY&&S.screen!=="play"){DAY=k;LIST=dayList();rollDay();save();home();renderLB()}},1000);
+$("tToday").onclick=()=>{tab="today";$("tToday").setAttribute("aria-pressed","true");$("tAll").setAttribute("aria-pressed","false");renderLB()};
+$("tAll").onclick=()=>{tab="all";$("tAll").setAttribute("aria-pressed","true");$("tToday").setAttribute("aria-pressed","false");renderLB()};
+$("tLock").onclick=locker;
+ov.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ovx"))closeOv()});
+setWorm();home();initDb();
+}
+
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>
