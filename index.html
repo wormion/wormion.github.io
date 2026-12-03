@@ -125,6 +125,7 @@ button.sk[aria-pressed=true]{background:var(--gold);color:#1d0f07}
 button.sk:disabled{cursor:default}
 .sk svg{width:48px;height:72px;display:block}
 .lock svg{filter:brightness(0);opacity:.5}
+.wlock svg{filter:brightness(0);opacity:.75}
 .reveal svg{width:120px;height:180px;display:block}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}.wheel{transition:none}.worm svg{animation:none}}
 </style>
@@ -418,15 +419,15 @@ function bonus(){
 const openOv=html=>{ov.innerHTML=`<div class="ovbox pix">${html}</div>`;ov.classList.add("on")};
 const closeOv=()=>{ov.classList.remove("on");ov.innerHTML=""};
 function wormOut(){openOv(`<div class="pop">${skinSVG(G.equip)}</div><h2 class="q">Your worm burst out of the dirt!</h2>`);setTimeout(wheelScreen,reduced?300:2000)}
-function wheelSVG(){const col=["#ff6a1a","#ef7f99","#ffc533","#4f9a2a","#3a8aff","#9a5aff","#e0501a","#5fe0e0","#fbe9c9","#b6ff3a"];let s="";
+function wheelSVG(own){const col=["#ff6a1a","#ef7f99","#ffc533","#4f9a2a","#3a8aff","#9a5aff","#e0501a","#5fe0e0","#fbe9c9","#b6ff3a"];let s="";
   const pt=(a,r)=>[(Math.sin(a*Math.PI/180)*r).toFixed(1),(-Math.cos(a*Math.PI/180)*r).toFixed(1)];
   for(let i=0;i<10;i++){const[a,b]=pt(i*36-18,150),[c,d]=pt(i*36+18,150);
-    s+=`<path d="M0 0L${a} ${b}A150 150 0 0 1 ${c} ${d}Z" fill="${col[i]}" stroke="#000" stroke-width="4"/><g transform="rotate(${i*36}) translate(0 -104)">${skinSVG(i+1,'x="-18" y="-27" width="36" height="54"')}</g>`}
+    s+=`<path d="M0 0L${a} ${b}A150 150 0 0 1 ${c} ${d}Z" fill="${col[i]}" stroke="#000" stroke-width="4"/><g class="${own.has(i+1)?"":"wlock"}" transform="rotate(${i*36}) translate(0 -104)">${skinSVG(i+1,'x="-18" y="-27" width="36" height="54"')}</g>`}
   return `<svg viewBox="-160 -160 320 320" width="100%" height="100%">${s}<circle r="152" fill="none" stroke="#000" stroke-width="8"/><circle r="22" fill="#1d0f07" stroke="#ffc533" stroke-width="6"/></svg>`}
 function wheelScreen(){
   const own=new Set(G.skins),pool=[1,2,3,4,5,6,7,8,9,10].filter(k=>!own.has(k));
   openOv(`<h2 class="q">Spin for a skin</h2>
-  <div class="wheelwrap"><svg class="ptr" viewBox="0 0 28 30"><polygon points="2,2 26,2 14,28" fill="#ffc533" stroke="#000" stroke-width="4"/></svg><div class="wheel" id="wh">${wheelSVG()}</div></div>
+  <div class="wheelwrap"><svg class="ptr" viewBox="0 0 28 30"><polygon points="2,2 26,2 14,28" fill="#ffc533" stroke="#000" stroke-width="4"/></svg><div class="wheel" id="wh">${wheelSVG(own)}</div></div>
   <button class="go" id="sp">Spin!</button>
   <p class="small">${pool.length?`${pool.length} of 10 skins left to find.`:"You've found every skin, so this spin will be a repeat."}</p>`);
   $("sp").focus();
